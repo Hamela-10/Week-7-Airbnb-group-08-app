@@ -1,16 +1,3 @@
-# /// script
-# requires-python = ">=3.13"
-# dependencies = [
-#     "marimo",
-#     "altair",
-#     "numpy",
-#     "pandas",
-#     "openpyxl",
-#     "pingouin",
-# ]
-# ///
-
-
 import marimo
 
 __generated_with = "0.25.2"
@@ -18,28 +5,26 @@ app = marimo.App(width="medium")
 
 
 @app.cell
-def _():
-    def _():
-        import marimo as mo
-        import pandas as pd
-        import altair as alt
-        import numpy as np
-        import pingouin as pg
-        return
+async def _():
+    # Prepare browser dependencies
+    import sys as _sys
 
+    if _sys.platform == "emscripten":
+        import micropip as _micropip
+        await _micropip.install(["pingouin", "openpyxl"])
 
-    _()
-    return
+    browser_packages_ready = True
+    return (browser_packages_ready,)
 
 
 @app.cell
-def _(pd):
+def _(browser_packages_ready, pd):
     base_url = "https://docs.google.com/spreadsheets/d/"
     doc_id = "1ecopK6oyyb4d_7-QLrCr8YlgFrCetHU7-VQfnYej7JY/"
     format_doc = "export/format=excel"
 
     url = base_url + doc_id + format_doc
-
+    browser_packages_ready
     excel_file = pd.ExcelFile(url)
     return (excel_file,)
 
@@ -329,8 +314,14 @@ def _():
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    #residual calculation
+ 
     """)
+    return
+
+
+@app.cell
+def _(mo):
+    mo.md("")
     return
 
 
@@ -342,6 +333,7 @@ def _(alt, mo, p1_clean, pd):
 
     # A few very expensive listings make the price chart difficult to read.
     # We'll leave the top 1% out of this chart, but keep them in our analysis.
+
     price_limit = p1_clean["realSum"].quantile(0.99)
     price_data = p1_clean[p1_clean["realSum"] <= price_limit]
 
@@ -402,6 +394,7 @@ def _(alt, mo, p1_clean, pd):
     )
 
     # Present the main price statistics alongside the charts
+
     price_overview = mo.md(f"""
     ## Understanding Airbnb Prices
 
@@ -632,7 +625,8 @@ def _(p1_categorical_cols, p1_clean, p1_numeric_cols, pd):
 
 
 @app.cell
-def _(p1_X_all, p1_y, pd):
+def _(browser_packages_ready, p1_X_all, p1_y, pd):
+    browser_packages_ready
     import pingouin as pg
     # Identify groups of predictors
     p1_property_cols = [
@@ -1034,7 +1028,15 @@ def _(alt, mo, p1_clean):
     )
 
     # Create scatterplot
-    p2_distance_chart = alt.Chart(p1_clean).mark_circle(
+    # Reduce chart output size
+    _distance_plot = p1_clean[["city", "dist", "realSum"]].dropna()
+    _distance_plot = _distance_plot[_distance_plot["realSum"] > 0]
+    _distance_plot = _distance_plot.sample(
+        n=min(2500, len(_distance_plot)),
+        random_state=8
+    )
+
+    p2_distance_chart = alt.Chart(_distance_plot).mark_circle(
         opacity=0.3,
         size=25
     ).encode(
@@ -1282,7 +1284,6 @@ def _(alt, g8_X_final, g8_model_final, mo, np, p1_y, pd):
             "varies somewhat across fitted prices."
         ),
     ])
-
     return
 
 
